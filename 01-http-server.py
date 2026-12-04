@@ -9,11 +9,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+
         if path == "/users":
-            self.send_response(200)
-            self.send_header("Content-Type", "text/plain")
+            length = int(self.headers["Content-Length"])
+            body = self.rfile.read(length)
+
+            user = json.loads(body)
+            userlist.append(user)
+
+            # json.dumps(userlist)的話會整個list回傳,只取剛建那一筆的話改這樣
+            response = json.dumps(user)
+            self.send_response(201)
+            self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(b"POST users ok\n")
+            self.wfile.write(response.encode("utf-8"))
+
         else:
             self.send_response(404)
             self.send_header("Content-Type", "text/plain")
