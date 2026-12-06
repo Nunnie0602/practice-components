@@ -11,10 +11,23 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
 
         if path == "/users":
+            # 沒帶body的話在這邊就TypeError了，錯誤會比原預期更早發生
             length = int(self.headers["Content-Length"])
             body = self.rfile.read(length)
 
-            user = json.loads(body)
+            try:
+                # 格式合法 != 內容正確
+                user = json.loads(body)
+
+            # Exception -下一層-> ValueError -下一層-> JSONDecodeError
+            # 這個語法是接住X及X底下的子類別，但實務上通常寫最精準那個，所以這邊用JSONDecodeError會比ValueError適合
+            except json.JSONDecodeError:
+                self.send_response(400)
+                self.send_header("Content-Type", "text/plain")
+                self.end_headers()
+                self.wfile.write(b"Invalid JSON\n")
+                return
+
             userlist.append(user)
 
             # json.dumps(userlist)的話會整個list回傳,只取剛建那一筆的話改這樣
